@@ -13,7 +13,7 @@ export const pageMetadata = ({ path, title, description }: PageInfo): Metadata =
   title,
   description,
   alternates: { canonical: path },
-  openGraph: { type: "website", siteName: site.name, title, description, url: path, images: ["/og/hybrid-monks.png"] },
+  openGraph: { type: "website", siteName: site.name, title, description, url: path, images: [{ url: "/og/hybrid-monks.png", width: 1200, height: 630, alt: site.name }] },
 });
 
 const trail = (p: PageInfo) => [{ name: "Home", path: "/" }, ...(p.parent ? [p.parent] : []), { name: p.crumb, path: p.path }];

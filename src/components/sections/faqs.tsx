@@ -3,21 +3,21 @@
 import { ArrowRight, MessageCircleQuestion, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { faqs as homeFaqs } from "@/data/home";
 import { SectionHeading } from "./section-heading";
 
 type FaqGroup = { category: string; questions: { q: string; a: string }[] };
 
 export function Faqs({
-  groups: faqs = homeFaqs,
-  title = "White-label partnership questions",
-  intro = "Straight answers on how the work, the pricing and the confidentiality are handled.",
+  groups: faqs,
+  title,
+  intro,
 }: {
-  groups?: FaqGroup[];
-  title?: string;
-  intro?: string;
+  groups: FaqGroup[];
+  title: string;
+  intro: string;
 }) {
-  const [current, setCurrent] = useState(faqs[0].category);
+  const [current, setCurrent] = useState(faqs[0]?.category);
+  if (faqs.length === 0) return null;
   return (
     <section id="faqs" className="section bg-surface">
       <div className="shell">

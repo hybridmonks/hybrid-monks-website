@@ -4,11 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentProps } from "react";
 import { pickService, type ServicePick } from "@/lib/pick-service";
-import { menuPath } from "@/lib/service-paths";
 
 /** Opens the page for a menu entry, with that entry already filled in on its enquiry form. */
-export function ServiceNavLink({ service, topic, onClick, ...props }: ServicePick & Omit<ComponentProps<typeof Link>, "href">) {
-  const href = menuPath(service, topic);
+export function ServiceNavLink({ service, topic, href, onClick, ...props }: ServicePick & Omit<ComponentProps<typeof Link>, "href"> & { href: string }) {
   const here = usePathname() === href;
   return (
     <Link

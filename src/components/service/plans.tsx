@@ -4,12 +4,12 @@ import { Check } from "lucide-react";
 import { useState } from "react";
 import { PickLink } from "@/components/navigation/pick-link";
 import { buttonClass } from "@/components/ui/button";
-import type { PriceSet } from "@/data/pricing/types";
+import type { Billing, PriceSet } from "@/cms/types";
 import type { ServiceOption } from "@/lib/enquiry";
 
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 
-type Props = { set: PriceSet; service: ServiceOption; label: string; billing: { label: string; discount: number }[] };
+type Props = { set: PriceSet; service: ServiceOption; label: string; billing: Billing[] };
 
 export function Plans({ set, service, label, billing: periods }: Props) {
   const [billing, setBilling] = useState(periods[0]);
@@ -17,7 +17,7 @@ export function Plans({ set, service, label, billing: periods }: Props) {
   const priced = set.plans.some((p) => p.price !== undefined);
   return (
     <>
-      {monthly && priced && (
+      {monthly && priced && periods.length > 1 && (
         <div role="group" aria-label="Billing period" className="mx-auto mt-8 flex w-fit rounded-md bg-surface p-1">
           {periods.map((b) => {
             const active = b.label === billing.label;

@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { Post } from "@/data/posts";
+import Image from "next/image";
+import type { Post } from "@/cms/types";
 
 const E = "#075BFF";
 const R = "#0636A8";
@@ -79,8 +80,16 @@ const covers: Record<Post["cover"], { bg: string; node: ReactNode }> = {
   },
 };
 
-export function PostCover({ cover, className = "" }: { cover: Post["cover"]; className?: string }) {
-  const { bg, node } = covers[cover];
+/** The uploaded cover image, or the chosen drawing when there is none. */
+export function PostCover({ post, className = "" }: { post: Post; className?: string }) {
+  if (post.image) {
+    return (
+      <div className={`relative overflow-hidden bg-surface ${className}`}>
+        <Image src={post.image.src} alt={post.image.alt} fill sizes="(min-width: 64rem) 56rem, 100vw" className="object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
+      </div>
+    );
+  }
+  const { bg, node } = covers[post.cover];
   return (
     <div aria-hidden data-live="" className={`overflow-hidden bg-linear-160 ${bg} ${className}`}>
       <svg viewBox="0 0 640 400" preserveAspectRatio="xMidYMid meet" className="block size-full transition-transform duration-700 group-hover:scale-[1.04]">{node}</svg>

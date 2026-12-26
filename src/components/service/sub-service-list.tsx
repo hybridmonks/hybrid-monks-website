@@ -1,13 +1,13 @@
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
-import { subPages } from "@/data/sub-services";
+import { getSubPages } from "@/cms/content";
 import type { ServiceOption } from "@/lib/enquiry";
 
 /** Links from a main service page to every more specific page under it. */
-export function SubServiceList({ option, title, lead }: { option: ServiceOption; title: string; lead: string }) {
-  const pages = subPages.filter((p) => p.group.option === option);
+export async function SubServiceList({ option, title, lead }: { option: ServiceOption; title: string; lead: string }) {
+  const pages = (await getSubPages()).filter((p) => p.option === option);
   const groups = [...new Set(pages.map((p) => p.group))];
-  if (pages.length === 0) return null;
+  if (pages.length === 0 || !title) return null;
   return (
     <section id="specialisms" className="py-16 lg:py-20">
       <div className="shell">
@@ -17,10 +17,10 @@ export function SubServiceList({ option, title, lead }: { option: ServiceOption;
         </div>
         <div className="mt-10 border-t border-line">
           {groups.map((g) => {
-            const own = pages.find((p) => p.group === g && p.label === g.title);
+            const own = pages.find((p) => p.group === g && p.path === g.href);
             const items = pages.filter((p) => p.group === g && p !== own);
             return (
-              <div key={g.title} className="grid gap-4 border-b border-line py-7 lg:grid-cols-[19rem_1fr] lg:gap-10">
+              <div key={g.title + g.href} className="grid gap-4 border-b border-line py-7 lg:grid-cols-[19rem_1fr] lg:gap-10">
                 <h3 className="text-xl font-bold tracking-[-0.02em]">
                   {own ? (
                     <Link href={own.path} className="group inline-flex min-h-11 items-center gap-2 hover:text-electric">
@@ -37,7 +37,7 @@ export function SubServiceList({ option, title, lead }: { option: ServiceOption;
                       </li>
                     ))}
                   </ul>
-                ) : <p className="leading-relaxed text-slate lg:pt-2.5">{own?.short}</p>}
+                ) : <p className="leading-relaxed text-slate lg:pt-2.5">{own?.hero.short}</p>}
               </div>
             );
           })}

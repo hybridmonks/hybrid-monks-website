@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { CompanyScene as Name } from "@/data/company-menu";
+import type { CompanyScene as Name } from "@/cms/types";
 
 /* Previews for the Company menu, drawn to match the service scenes. */
 const E = "#075BFF";

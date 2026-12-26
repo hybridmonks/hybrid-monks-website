@@ -1,23 +1,20 @@
 import { DartField } from "@/components/motion/dart-field";
 import { EnquiryForm } from "@/components/forms/enquiry-form";
 import Link from "next/link";
+import { getSettings } from "@/cms/content";
 import type { Purpose } from "@/lib/enquiry";
 
-const projectIntro =
-  "Share a live brief, a client request you are unsure about, or the service you would like to start offering.";
-const projectHints = ["What the client is trying to achieve", "The platform or tools involved", "Any deadline you are working to"];
-
-export function EnquirySection({
-  title = "Tell us what your agency needs delivered",
-  intro = projectIntro,
-  hints = projectHints,
-  purpose,
-}: {
+/** Wording comes from Site settings unless a page passes its own. */
+export async function EnquirySection({ purpose, ...own }: {
   title?: string;
   intro?: string;
   hints?: string[];
   purpose?: Purpose;
 }) {
+  const { enquiries } = await getSettings();
+  const title = own.title ?? enquiries?.title;
+  const intro = own.intro ?? enquiries?.intro;
+  const hints = own.hints ?? (enquiries?.hints ?? []).map((h) => h.text);
   return (
     <section id="enquiry" className="on-dark section relative isolate overflow-hidden bg-linear-120 from-royal to-electric text-white">
       <DartField className="-z-10" />

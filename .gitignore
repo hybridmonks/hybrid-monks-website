@@ -9,3 +9,6 @@ build/
 coverage/
 next-env.d.ts
 *.tsbuildinfo
+
+# Admin database and uploads. Back these up; never commit them.
+storage/

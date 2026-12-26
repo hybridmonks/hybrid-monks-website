@@ -1,6 +1,6 @@
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
-import { readingTime, type Post } from "@/data/posts";
+import type { Post } from "@/cms/types";
 import { PostCover } from "./post-cover";
 
 /** The whole card is clickable. "row" puts the cover beside the text. */
@@ -12,11 +12,11 @@ export function PostCard({ post, layout = "stack", heading: Heading = "h3" }: { 
       className={`group relative flex h-full overflow-hidden rounded-lg bg-white text-navy shadow-lift transition-transform duration-300 hover:-translate-y-1 ${row ? "flex-col sm:flex-row" : "flex-col"}`}
     >
       <PostCover
-        cover={post.cover}
+        post={post}
         className={row ? "aspect-[16/10] shrink-0 sm:aspect-auto sm:w-[42%]" : feature ? "aspect-[16/10] lg:aspect-auto lg:min-h-72 lg:grow" : "aspect-[16/10]"}
       />
       <div className={`flex flex-col ${row ? "grow p-5 sm:p-6" : feature ? "p-6 lg:p-8" : "grow p-6"}`}>
-        <p className="text-sm text-slate"><b className="text-electric">{post.category}</b> · {readingTime(post)}</p>
+        <p className="text-sm text-slate"><b className="text-electric">{post.category}</b> · {post.readingTime}</p>
         <Heading className={`mt-2 leading-tight font-bold tracking-[-0.02em] ${feature ? "text-2xl lg:text-[2rem]" : "text-lg lg:text-xl"}`}>
           <Link
             href={`/blog/${post.slug}/`}

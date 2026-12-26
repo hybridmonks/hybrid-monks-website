@@ -1,23 +1,24 @@
 import Link from "next/link";
-import { platforms } from "@/data/home";
-import { subPages } from "@/data/sub-services";
+import { getPage, getSubPages, type SubPage } from "@/cms/content";
 
 /** "WordPress" in the list matches the page for "WordPress Development". */
-const pathFor = (name: string) => subPages.find((p) => p.label === name || p.label === `${name} Development`)?.path;
+const pathIn = (pages: SubPage[], name: string) => pages.find((p) => p.label === name || p.label === `${name} Development`)?.path;
 
-export function Platforms() {
+export async function Platforms() {
+  const platforms = (await getPage("page-home")).platforms;
+  const pages = await getSubPages();
+  const pathFor = (name: string) => pathIn(pages, name);
   return (
     <section id="platforms" className="section">
       <div className="shell grid gap-12 lg:grid-cols-[1fr_1.5fr] lg:gap-20">
         <div data-reveal="" className="lg:sticky lg:top-32 lg:self-start">
-          <h2 className="title">White-label development on the platforms your clients use</h2>
+          <h2 className="title">{platforms.title}</h2>
           <p className="lead mt-5">
-            Already have a platform in mind? Include it in your brief. If not, we can help you compare
-            options against the client&apos;s budget, content and team.
+            {platforms.intro}
           </p>
         </div>
         <ul className="border-t border-line">
-          {platforms.map((p, i) => (
+          {platforms.items.map((p, i) => (
             <li
               key={p.name}
               data-reveal=""

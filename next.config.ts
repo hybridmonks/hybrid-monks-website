@@ -1,9 +1,10 @@
+import { withPayload } from "@payloadcms/next/withPayload";
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
   trailingSlash: true,
   poweredByHeader: false,
-  turbopack: { root: __dirname },
+  turbopack: { root: import.meta.dirname },
   async headers() {
     return [
       {
@@ -19,4 +20,4 @@ const config: NextConfig = {
     ];
   },
 };
-export default config;
+export default withPayload(config, { devBundleServerPackages: false });

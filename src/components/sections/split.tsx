@@ -1,6 +1,6 @@
 import { ArrowRight, Check, Handshake } from "lucide-react";
 import { DartField } from "@/components/motion/dart-field";
-import { split } from "@/data/home";
+import { getPage } from "@/cms/content";
 import { SectionHeading } from "./section-heading";
 
 function Column({ title, items, className }: { title: string; items: string[]; className: string }) {
@@ -19,19 +19,20 @@ function Column({ title, items, className }: { title: string; items: string[]; c
   );
 }
 
-export function Split() {
+export async function Split() {
+  const split = (await getPage("page-home")).split;
   return (
     <section className="on-dark section relative isolate overflow-hidden bg-electric text-white">
       <DartField strength={1.3} className="-z-10" />
       <div className="shell">
         <div className="[&_p]:text-white">
-          <SectionHeading dark icon={Handshake} title={<>You keep the client. <span className="sm:block">We take on the workload.</span></>}>
-            White-label work only helps if everyone knows who does what. This is how we divide it.
+          <SectionHeading dark icon={Handshake} title={<>{split.title} <span className="sm:block">{split.titleSecondLine}</span></>}>
+            {split.intro}
           </SectionHeading>
         </div>
         <div data-reveal="" data-live="" className="relative mt-14 grid overflow-hidden rounded-lg shadow-lift md:grid-cols-2">
-          <Column title="Stays with your agency" items={split.you} className="bg-white text-navy" />
-          <Column title="Handled by Hybrid Monks" items={split.us} className="bg-abyss md:pl-16" />
+          <Column title={split.youTitle} items={split.you} className="bg-white text-navy" />
+          <Column title={split.usTitle} items={split.us} className="bg-abyss md:pl-16" />
           <div aria-hidden className="absolute top-1/2 left-1/2 size-16 -translate-1/2 max-md:hidden">
             <span className="ring absolute inset-0 rounded-full bg-electric" />
             <span className="absolute inset-0 grid place-items-center rounded-full bg-electric">

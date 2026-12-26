@@ -1,16 +1,17 @@
 import { Route } from "lucide-react";
-import { steps } from "@/data/home";
+import { getPage } from "@/cms/content";
 import { SectionHeading } from "./section-heading";
 
-export function Process() {
+export async function Process() {
+  const process = (await getPage("page-home")).process;
   return (
     <section id="process" className="section">
       <div className="shell">
-        <SectionHeading icon={Route} title={<>Hand over the brief. <span className="sm:block">Hand back finished work.</span></>}>
-          Four steps from your first message to your client&apos;s approval.
+        <SectionHeading icon={Route} title={<>{process.title} <span className="sm:block">{process.titleSecondLine}</span></>}>
+          {process.intro}
         </SectionHeading>
         <ol data-reveal="" className="mt-16 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0">
-          {steps.map((s, i) => (
+          {process.items.map((s, i) => (
             <li key={s.title} style={{ "--i": i } as React.CSSProperties} className="lg:pr-8">
               <span aria-hidden className="text-6xl font-light tracking-[-0.05em] text-electric">{i + 1}</span>
               <div aria-hidden data-live="" className="relative mt-5 h-0.5 bg-line lg:-mr-8">

@@ -3,18 +3,20 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { DartField } from "@/components/motion/dart-field";
 import { buttonClass } from "@/components/ui/button";
-import { posts } from "@/data/posts";
+import { getPage, getPosts } from "@/cms/content";
 import { PostCard } from "./post-card";
 import { SectionHeading } from "./section-heading";
 
-export function Blog() {
+export async function Blog() {
+  const [{ blog }, posts] = await Promise.all([getPage("page-home"), getPosts()]);
   const [first, ...rest] = posts;
+  if (!first) return null;
   return (
     <section id="blog" className="on-dark section relative isolate overflow-hidden bg-abyss text-white">
       <DartField strength={0.7} className="-z-10" />
       <div className="shell">
-        <SectionHeading dark icon={Newspaper} title="White-label and delivery guides for agencies">
-          Practical guides on delivery, briefs, launches and choosing the right platform.
+        <SectionHeading dark icon={Newspaper} title={blog.title}>
+          {blog.intro}
         </SectionHeading>
         <div className="mt-14 grid gap-5 lg:grid-cols-2">
           <div data-reveal=""><PostCard post={first} layout="feature" /></div>

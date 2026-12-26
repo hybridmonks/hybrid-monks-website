@@ -1,8 +1,9 @@
 import { Quote } from "lucide-react";
 import { DartField } from "@/components/motion/dart-field";
-import { testimonials } from "@/data/testimonials";
+import { getTestimonials } from "@/cms/content";
 
-export function Testimonials() {
+export async function Testimonials() {
+  const testimonials = await getTestimonials();
   if (testimonials.length === 0) return null;
   return (
     <section aria-labelledby="testimonials" className="on-dark relative isolate overflow-hidden bg-electric py-16 text-white lg:py-20">

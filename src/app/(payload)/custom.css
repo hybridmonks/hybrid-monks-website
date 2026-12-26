@@ -1,0 +1,32 @@
+/* Hybrid Monks colours for the admin. Everything else is the standard Payload interface. */
+:root {
+  --font-body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --theme-success-500: #075bff;
+  --style-radius-s: 5px;
+  --style-radius-m: 6px;
+}
+html[data-theme="light"] {
+  --theme-text: #0a1b43;
+  --theme-elevation-50: #f4f7fc;
+}
+.btn--style-primary {
+  --bg-color: #075bff;
+  --color: #fff;
+  --hover-bg: #0636a8;
+  --hover-color: #fff;
+}
+/* The supplied logo is made for light backgrounds. */
+.hm-logo { width: 220px; height: auto; border-radius: 8px; background: #fff; }
+.hm-view-site { display: block; margin-bottom: 1.25rem; font-weight: 600; }
+.hm-dash { margin-bottom: 3rem; }
+.hm-dash h1 { margin: 0 0 1.5rem; font-size: 2rem; }
+.hm-dash h2 { margin: 0 0 0.75rem; font-size: 1.25rem; }
+.hm-dash__cols { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); }
+.hm-dash section { padding: 1.5rem; border: 1px solid var(--theme-elevation-100); border-radius: 8px; background: var(--theme-elevation-50); }
+.hm-dash ul { margin: 0 0 1rem; padding: 0; list-style: none; }
+.hm-dash li { display: flex; gap: 1rem; padding: 0.55rem 0; border-bottom: 1px solid var(--theme-elevation-100); }
+.hm-dash li > span { color: var(--theme-elevation-600); }
+.hm-dash li > span:last-child { margin-left: auto; white-space: nowrap; }
+/* Received messages cannot be edited, but must be easy to read. */
+.read-only input:disabled, .read-only textarea:disabled, .field-type input:disabled, .field-type textarea:disabled { color: var(--theme-text); -webkit-text-fill-color: var(--theme-text); opacity: 1; background: var(--theme-elevation-50); }
+.hm-reply { margin: 0 0 1.5rem; padding: 0.65rem 1rem; border-radius: 5px; background: #075bff; color: #fff; text-align: center; text-decoration: none; }

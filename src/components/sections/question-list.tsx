@@ -1,7 +1,7 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
+import type { Question } from "@/cms/types";
 
-export type Question = { q: string; a: string; link?: { label: string; href: string } };
 
 /** Expandable questions. The first one starts open unless `closed` is set. */
 export function QuestionList({ questions, closed = false }: { questions: Question[]; closed?: boolean }) {

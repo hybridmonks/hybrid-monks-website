@@ -1,10 +1,11 @@
 import Image from "next/image";
-import { partners } from "@/data/partners";
+import { getPage, getPartners } from "@/cms/content";
 
 const SLOT = 232; // px each logo takes up: 168 wide plus 32 either side
 const SPEED = 45; // px per second
 
-export function Partners() {
+export async function Partners() {
+  const [partners, { partners: copy }] = await Promise.all([getPartners(), getPage("page-home")]);
   if (partners.length === 0) return null;
 
   // The track slides by half its length, so each half must be wider than any likely screen.
@@ -15,7 +16,7 @@ export function Partners() {
   return (
     <section aria-labelledby="partners-title" className="border-b border-line py-12 lg:py-14">
       <h2 id="partners-title" className="shell text-center text-2xl font-bold tracking-[-0.025em] sm:text-3xl">
-        Agencies we have worked with
+        {copy.title}
       </h2>
       <ul className="sr-only">
         {partners.map((p) => <li key={p.name}>{p.name}</li>)}
@@ -32,7 +33,7 @@ export function Partners() {
           {slides.map((p, i) => (
             <div key={i} data-copy={i < partners.length ? undefined : ""} className="shrink-0 px-8">
               <Image
-                src={`/brand/partners/${p.logo}`}
+                src={p.logo.src}
                 alt=""
                 width={168}
                 height={42}

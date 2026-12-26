@@ -1,12 +1,12 @@
 "use client";
 
-import { ArrowRight, ChevronDown, type LucideIcon } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { CompanySceneArt } from "@/components/sections/company-scenes";
 import { ServiceScene } from "@/components/sections/service-scenes";
-import { companyMenu, type CompanyGroup } from "@/data/company-menu";
-import { menus, type Menu, type MenuGroup } from "@/data/menu";
+import { Icon } from "@/components/ui/icon";
+import type { CompanyGroup, Menu, MenuGroup } from "@/cms/types";
 import { SERVICES_PATH } from "@/lib/service-paths";
 import { ENQUIRY } from "@/lib/site";
 import { ServiceNavLink } from "./service-nav-link";
@@ -16,10 +16,10 @@ const groupTitle = "flex min-h-11 items-center gap-3 rounded-md font-bold";
 const groupItem =
   "block rounded py-1 text-[0.9375rem] font-medium text-slate transition-[color,transform] hover:translate-x-1 hover:text-electric max-xl:py-2.5";
 
-function GroupIcon({ icon: Icon }: { icon: LucideIcon }) {
+function GroupIcon({ icon }: { icon: string }) {
   return (
     <span className="grid size-10 shrink-0 place-items-center rounded-md bg-electric/10 text-electric transition-colors duration-300 group-focus-within/menu:bg-electric group-focus-within/menu:text-white group-hover/menu:bg-electric group-hover/menu:text-white">
-      <Icon aria-hidden strokeWidth={1.75} className="size-5" />
+      <Icon name={icon} strokeWidth={1.75} className="size-5" />
     </span>
   );
 }
@@ -28,15 +28,15 @@ function GroupIcon({ icon: Icon }: { icon: LucideIcon }) {
 function Group({ group, onPick, onPreview }: { group: MenuGroup; onPick: () => void; onPreview?: () => void }) {
   return (
     <div onPointerEnter={onPreview} onFocus={onPreview} className={groupBox}>
-      <ServiceNavLink service={group.option} topic={group.title} onClick={onPick} className={groupTitle}>
+      <ServiceNavLink href={group.href} service={group.option} topic={group.title} onClick={onPick} className={groupTitle}>
         <GroupIcon icon={group.icon} />
         {group.title}
       </ServiceNavLink>
-      {group.items && (
+      {group.items.length > 0 && (
         <ul className="pt-1 pl-[3.25rem]">
           {group.items.map((item) => (
-            <li key={item}>
-              <ServiceNavLink service={group.option} topic={item} onClick={onPick} className={groupItem}>{item}</ServiceNavLink>
+            <li key={item.href}>
+              <ServiceNavLink href={item.href} service={group.option} topic={item.label} onClick={onPick} className={groupItem}>{item.label}</ServiceNavLink>
             </li>
           ))}
         </ul>
@@ -52,7 +52,7 @@ function CompanyLinks({ group, onPick, onPreview }: { group: CompanyGroup; onPic
         <GroupIcon icon={group.icon} />
         {group.title}
       </Link>
-      {group.items && (
+      {group.items.length > 0 && (
         <ul className="pt-1 pl-[3.25rem]">
           {group.items.map((item) => (
             <li key={item.href}><Link href={item.href} onClick={onPick} className={groupItem}>{item.label}</Link></li>
@@ -131,13 +131,13 @@ function ServicesPanel({ menu, ...props }: PanelProps & { menu: Menu }) {
   );
 }
 
-function CompanyPanel(props: PanelProps) {
-  const [preview, setPreview] = useState(companyMenu[0][0]);
+function CompanyPanel({ columns, ...props }: PanelProps & { columns: CompanyGroup[][] }) {
+  const [preview, setPreview] = useState(columns[0][0]);
   return (
     <PanelFrame
       {...props}
       id="company"
-      columns={companyMenu.map((groups) => groups.map((g) => <CompanyLinks key={g.title} group={g} onPick={props.onPick} onPreview={() => setPreview(g)} />))}
+      columns={columns.map((groups) => groups.map((g) => <CompanyLinks key={g.title} group={g} onPick={props.onPick} onPreview={() => setPreview(g)} />))}
       preview={<Preview title={preview.title} blurb={preview.blurb} sceneKey={preview.scene} scene={<CompanySceneArt scene={preview.scene} />} />}
       prompt={<><b>Have a question first?</b> Send us a message. You don&apos;t need a finished brief.</>}
       link={{ label: "Contact us", href: "/contact/" }}
@@ -145,13 +145,15 @@ function CompanyPanel(props: PanelProps) {
   );
 }
 
-const dropdowns: { id: string; label: string; menu?: Menu }[] = [
-  ...menus.map((m) => ({ id: m.id, label: m.label, menu: m })),
-  { id: "company", label: "Company" },
+export type MenuData = { services: Menu[]; company: CompanyGroup[][] };
+
+const dropdownsOf = ({ services, company }: MenuData): { id: string; label: string; menu?: Menu }[] => [
+  ...services.map((m) => ({ id: m.id, label: m.label, menu: m })),
+  ...(company.length > 0 ? [{ id: "company", label: "Company" }] : []),
 ];
 
 /** Desktop: opens on hover, click, Enter or Space. Closes on Escape, on leaving, or after a choice. */
-export function MegaMenu() {
+export function MegaMenu({ menus }: { menus: MenuData }) {
   const [open, setOpen] = useState<string | null>(null);
   // True when opening from closed; false when moving between menus, so the panel does not re-enter.
   const [fresh, setFresh] = useState(true);
@@ -195,7 +197,7 @@ export function MegaMenu() {
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  return dropdowns.map((m) => {
+  return dropdownsOf(menus).map((m) => {
     const active = open === m.id;
     return (
       <li
@@ -227,7 +229,7 @@ export function MegaMenu() {
           (m.menu ? (
             <ServicesPanel menu={m.menu} fresh={fresh} onPick={() => show(null)} />
           ) : (
-            <CompanyPanel fresh={fresh} onPick={() => show(null)} />
+            <CompanyPanel columns={menus.company} fresh={fresh} onPick={() => show(null)} />
           ))}
       </li>
     );
@@ -235,8 +237,8 @@ export function MegaMenu() {
 }
 
 /** Phone and tablet: the same dropdowns as expandable lists. */
-export function MobileMenus({ onPick }: { onPick: () => void }) {
-  return dropdowns.map((m) => (
+export function MobileMenus({ menus, onPick }: { menus: MenuData; onPick: () => void }) {
+  return dropdownsOf(menus).map((m) => (
     <li key={m.id} className="border-b border-white/15">
       <details className="group">
         <summary className="flex list-none items-center justify-between py-4 text-lg font-semibold">
@@ -244,7 +246,7 @@ export function MobileMenus({ onPick }: { onPick: () => void }) {
           <ChevronDown aria-hidden className="size-5 transition-transform group-open:rotate-180" />
         </summary>
         <div className="mb-5 grid gap-x-4 gap-y-2 rounded-lg bg-white p-3 text-navy [&_:focus-visible]:outline-electric sm:grid-cols-2">
-          {m.menu ? m.menu.columns.flat().map((g) => <Group key={g.title} group={g} onPick={onPick} />) : companyMenu.flat().map((g) => <CompanyLinks key={g.title} group={g} onPick={onPick} />)}
+          {m.menu ? m.menu.columns.flat().map((g) => <Group key={g.title} group={g} onPick={onPick} />) : menus.company.flat().map((g) => <CompanyLinks key={g.title} group={g} onPick={onPick} />)}
         </div>
       </details>
     </li>

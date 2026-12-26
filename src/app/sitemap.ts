@@ -1,24 +1,15 @@
 import type { MetadataRoute } from "next";
-import { about } from "@/data/about";
-import { caseStudies } from "@/data/case-studies";
-import { showLegal } from "@/data/company";
-import { posts } from "@/data/posts";
-import { subPages } from "@/data/sub-services";
-import { SERVICES_PATH, servicePaths } from "@/lib/service-paths";
+import { getCaseStudies, getExtraPages, getLegal, getPosts, getSubPages } from "@/cms/content";
+import { pages } from "@/cms/pages";
 import { site } from "@/lib/site";
 
-// Add routes here only once the page is published.
-export default function sitemap(): MetadataRoute.Sitemap {
-  return [
-    { url: `${site.url}/` },
-    { url: `${site.url}${about.path}` },
-    { url: `${site.url}${SERVICES_PATH}` },
-    ...["/solutions/", "/become-a-partner/", "/get-a-quote/", "/contact/", "/faqs/"].map((path) => ({ url: `${site.url}${path}` })),
-    ...(showLegal ? ["/privacy-policy/", "/terms/"].map((path) => ({ url: `${site.url}${path}` })) : []),
-    ...(caseStudies.length > 0 ? [{ url: `${site.url}/case-studies/` }, ...caseStudies.map((c) => ({ url: `${site.url}/case-studies/${c.slug}/` }))] : []),
-    ...Object.values(servicePaths).map((path) => ({ url: `${site.url}${path}` })),
-    ...subPages.map((p) => ({ url: `${site.url}${p.path}` })),
-    { url: `${site.url}/blog/` },
-    ...posts.map((p) => ({ url: `${site.url}/blog/${p.slug}/`, lastModified: p.date })),
+/** Lists every page visitors can open. New content appears here when it is published. */
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const [cases, extra, legal, posts, services] = await Promise.all([getCaseStudies(), getExtraPages(), getLegal(), getPosts(), getSubPages()]);
+  const builtIn = Object.values(pages).map((p) => p.path as string).filter((p) => cases.length > 0 || p !== "/case-studies/");
+  const paths = [
+    ...builtIn, "/faqs/", ...(legal.show ? ["/privacy-policy/", "/terms/"] : []),
+    ...services.map((p) => p.path), ...cases.map((c) => `/case-studies/${c.slug}/`), ...extra.map((p) => `/${p.slug}/`),
   ];
+  return [...paths.map((path) => ({ url: `${site.url}${path}` })), ...posts.map((p) => ({ url: `${site.url}/blog/${p.slug}/`, lastModified: p.date }))];
 }

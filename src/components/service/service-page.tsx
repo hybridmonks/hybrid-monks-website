@@ -15,20 +15,22 @@ import { Pricing } from "@/components/service/pricing";
 import { SubServiceList } from "@/components/service/sub-service-list";
 import { Testimonials } from "@/components/service/testimonials";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
-import { services } from "@/data/home";
-import type { ServicePageData } from "@/data/services/types";
+import { getPage } from "@/cms/content";
+import { pages } from "@/cms/pages";
+import type { ServiceContent } from "@/cms/pages/services";
+import { pageMetadata } from "@/components/layout/page";
+import { Heading } from "@/components/ui/white-label";
+import type { ServiceOption } from "@/lib/enquiry";
 import { SERVICES_PATH, servicePaths } from "@/lib/service-paths";
 import { site } from "@/lib/site";
 
 const order = (i: number) => ({ "--i": i }) as CSSProperties;
 const band = "py-16 lg:py-20";
 
-export const serviceMetadata = (d: ServicePageData): Metadata => ({
-  title: d.title,
-  description: d.description,
-  alternates: { canonical: d.path },
-  openGraph: { type: "website", siteName: site.name, title: d.title, description: d.description, url: d.path, images: ["/og/hybrid-monks.png"] },
-});
+export const serviceMetadata = (page: ServiceKey) => async (): Promise<Metadata> => {
+  const { seo } = await getPage(page);
+  return pageMetadata({ path: pages[page].path, crumb: pages[page].label, ...seo });
+};
 
 const jsonLd = (d: ServicePageData) => ({
   "@context": "https://schema.org",
@@ -53,8 +55,13 @@ const jsonLd = (d: ServicePageData) => ({
   ],
 });
 
+export type ServiceKey = "service-design" | "service-seo" | "service-ppc" | "service-social" | "service-ai";
+type ServicePageData = ServiceContent & { path: string; name: string; description: string };
+
 /** Layout shared by the core service pages. `children` is the section that only this service has. */
-export function ServicePage({ data: d, children }: { data: ServicePageData; children: ReactNode }) {
+export async function ServicePage({ page, option, children }: { page: ServiceKey; option: ServiceOption; children: ReactNode }) {
+  const [content, { services: { items: services } }] = await Promise.all([getPage(page), getPage("page-home")]);
+  const d = { ...content, path: pages[page].path, name: content.names.name, description: content.seo.description };
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd(d)).replace(/</g, "\\u003c") }} />
@@ -71,19 +78,19 @@ export function ServicePage({ data: d, children }: { data: ServicePageData; chil
                   <li aria-hidden className="py-2">/</li>
                   <li><Link href={SERVICES_PATH} className="inline-block py-2 hover:text-white">Services</Link></li>
                   <li aria-hidden className="py-2">/</li>
-                  <li aria-current="page" className="py-2">{d.crumb}</li>
+                  <li aria-current="page" className="py-2">{d.names.crumb}</li>
                 </ol>
               </nav>
               <h1 className="rise mt-6 text-[2.625rem] leading-[1.04] font-extrabold tracking-[-0.045em] sm:text-6xl">
-                {d.h1[0]} <span className="font-light">{d.h1[1]}</span>
+                <Heading>{d.hero.title}</Heading> <span className="font-light"><Heading>{d.hero.titleLight}</Heading></span>
               </h1>
-              <p className="rise mt-6 max-w-xl text-lg leading-relaxed text-white/85 [--i:1]">{d.intro}</p>
+              <p className="rise mt-6 max-w-xl text-lg leading-relaxed text-white/85 [--i:1]">{d.hero.intro}</p>
               <div className="rise mt-8 flex flex-col gap-3 [--i:2] sm:flex-row">
-                <PickLink href="#enquiry" service={d.option} className={buttonClass()}>Discuss Your Project</PickLink>
+                <PickLink href="#enquiry" service={option} className={buttonClass()}>Discuss Your Project</PickLink>
                 <ButtonLink href="#scope" variant="secondary">See What Is Included</ButtonLink>
               </div>
             </div>
-            <div className="rise overflow-hidden rounded-xl shadow-lift ring-1 ring-white/15 [--i:2]"><ServiceScene service={d.option} cropped /></div>
+            <div className="rise overflow-hidden rounded-xl shadow-lift ring-1 ring-white/15 [--i:2]"><ServiceScene service={option} cropped /></div>
           </div>
         </section>
 
@@ -105,7 +112,7 @@ export function ServicePage({ data: d, children }: { data: ServicePageData; chil
                         <h3 className={`font-bold tracking-[-0.025em] ${lead ? "text-2xl sm:text-3xl" : "text-2xl"}`}>
                           <PickLink
                             href="#enquiry"
-                            service={d.option}
+                            service={option}
                             topic={b.title}
                             className="after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:-outline-offset-6"
                           >
@@ -130,7 +137,7 @@ export function ServicePage({ data: d, children }: { data: ServicePageData; chil
           <div className="shell grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
             <div data-reveal="" className="lg:sticky lg:top-32 lg:self-start">
               <h2 className="title">{d.situations.title}</h2>
-              <PickLink href="#enquiry" service={d.option} className={`${buttonClass()} mt-7`}>Discuss Your Project</PickLink>
+              <PickLink href="#enquiry" service={option} className={`${buttonClass()} mt-7`}>Discuss Your Project</PickLink>
             </div>
             <ul>
               {d.situations.items.map((s) => (
@@ -144,7 +151,7 @@ export function ServicePage({ data: d, children }: { data: ServicePageData; chil
         </section>
 
         {children}
-        {d.specialisms && <SubServiceList option={d.option} title={d.specialisms.title} lead={d.specialisms.lead} />}
+        {d.specialisms.title && <SubServiceList option={option} title={d.specialisms.title} lead={d.specialisms.lead} />}
 
         <section id="tools" className={`${band} bg-surface`}>
           <div className="shell">
@@ -221,7 +228,7 @@ export function ServicePage({ data: d, children }: { data: ServicePageData; chil
           </div>
         </section>
 
-        <Pricing service={d.option} name={d.crumb} className="border-t border-line" />
+        <Pricing pricing={d.pricing} service={option} name={d.names.crumb} className="border-t border-line" />
 
         <section id="related" className={`${band} bg-surface`}>
           <div className="shell">

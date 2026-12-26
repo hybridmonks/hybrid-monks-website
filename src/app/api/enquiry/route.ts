@@ -1,20 +1,25 @@
-import { NextResponse } from "next/server";
-import { enquirySchema } from "@/lib/enquiry";
+import config from "@payload-config";
+import { NextResponse, after } from "next/server";
+import { getPayload, type Payload } from "payload";
+import { enquirySchema, type Enquiry } from "@/lib/enquiry";
+import { site } from "@/lib/site";
 
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_PER_WINDOW = 5;
+// A visitor can fake the address header, so there is also a limit for everyone together.
+const MAX_TOTAL = 60;
 const MAX_BODY_BYTES = 20_000;
 
 // Per-instance limiter. On multi-instance or serverless hosting, back this with a shared store.
 const hits = new Map<string, number[]>();
 
-function isRateLimited(key: string) {
+function isRateLimited(key: string, max: number) {
   const now = Date.now();
   if (hits.size > 5000) {
     for (const [k, times] of hits) if (times.every((t) => now - t >= WINDOW_MS)) hits.delete(k);
   }
   const recent = (hits.get(key) ?? []).filter((t) => now - t < WINDOW_MS);
-  const limited = recent.length >= MAX_PER_WINDOW;
+  const limited = recent.length >= max;
   if (!limited) recent.push(now);
   hits.set(key, recent);
   return limited;
@@ -41,26 +46,51 @@ export async function POST(request: Request) {
   if (fax) return NextResponse.json({ ok: true });
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
-  if (isRateLimited(ip)) {
+  if (isRateLimited(`ip:${ip}`, MAX_PER_WINDOW) || isRateLimited("everyone", MAX_TOTAL)) {
     return fail(429, "You have sent several messages already. Please try again in 10 minutes.");
   }
 
-  const webhook = process.env.ENQUIRY_WEBHOOK_URL;
-  if (!webhook) {
-    return fail(503, "Your message was not sent: this form is not connected yet. Please try again later.");
-  }
-
+  let id: number;
+  const payload = await getPayload({ config });
   try {
-    const res = await fetch(webhook, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...enquiry, submittedAt: new Date().toISOString() }),
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!res.ok) throw new Error(`Webhook responded ${res.status}`);
+    ({ id } = await payload.create({ collection: "enquiries", data: { ...enquiry, status: "new" } }));
   } catch (error) {
-    console.error("Enquiry delivery failed:", error instanceof Error ? error.message : error);
+    console.error("Enquiry was not saved:", error instanceof Error ? error.message : error);
     return fail(502, "Your message was not sent because of a problem on our side. Please try again shortly.");
   }
+
+  // The enquiry is safe in the admin. Alerts go out afterwards, so a mail problem never loses a message.
+  after(async () => {
+    const results = await Promise.allSettled([emailTeam(payload, id, enquiry), callWebhook(enquiry)]);
+    for (const r of results) if (r.status === "rejected") console.error(`Alert for enquiry ${id} failed:`, r.reason instanceof Error ? r.reason.message : r.reason);
+  });
   return NextResponse.json({ ok: true });
+}
+
+type Details = Omit<Enquiry, "fax">;
+
+async function emailTeam(payload: Payload, id: number, e: Details) {
+  const { enquiries } = await payload.findGlobal({ slug: "settings", depth: 0 });
+  if (!enquiries?.notify || !process.env.SMTP_HOST || !process.env.SMTP_FROM) return;
+  const oneLine = (s: string) => s.replace(/[\r\n]+/g, " ");
+  const rows = Object.entries({ Name: e.name, Email: e.email, Company: e.company, Website: e.website, Country: e.country, Services: e.services.join(", "), Topic: e.topic, Support: e.support, Timing: e.timing });
+  await payload.sendEmail({
+    to: enquiries.notify.split(",").map((x) => x.trim()),
+    replyTo: e.email,
+    subject: oneLine(`New website enquiry: ${e.name}${e.company ? `, ${e.company}` : ""}`),
+    text: [...rows.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`), "", e.details, "", `Open it: ${site.url}/admin/collections/enquiries/${id}`].join("\n"),
+  });
+}
+
+/** Optional copy to a CRM, Zapier or Make. */
+async function callWebhook(e: Details) {
+  const webhook = process.env.ENQUIRY_WEBHOOK_URL;
+  if (!webhook) return;
+  const res = await fetch(webhook, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...e, submittedAt: new Date().toISOString() }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!res.ok) throw new Error(`Webhook responded ${res.status}`);
 }
